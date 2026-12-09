@@ -1,10 +1,11 @@
+import { API_URL } from './api'
 import { useQuery } from '@tanstack/react-query'
 
 function App() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['health'],
     queryFn: async () => {
-      const res = await fetch('/actuator/health')
+        const res = await fetch(`${API_URL}/actuator/health`)
       if (!res.ok) throw new Error('Backend nije dostupan')
       return res.json() as Promise<{ status: string }>
     },

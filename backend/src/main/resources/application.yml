@@ -1,3 +1,6 @@
+server:
+  port: ${PORT:8080}
+
 spring:
   application:
     name: termin
@@ -10,8 +13,15 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
+app:
+  cors:
+    allowed-origins: ${FRONTEND_URL:http://localhost:5173}
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+      cors:
+        allowed-origins: ${FRONTEND_URL:http://localhost:5173}
+        allowed-methods: GET
