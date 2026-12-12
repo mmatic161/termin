@@ -1,0 +1,43 @@
+### Uspešna registracija → 201
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "mateja@test.com",
+  "password": "tajna1234",
+  "name": "Mateja",
+  "accountType": "OWNER"
+}
+
+### Isti email ponovo → 409
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "MATEJA@test.com",
+  "password": "tajna1234",
+  "name": "Mateja",
+  "accountType": "CLIENT"
+}
+
+### Neispravni podaci → 400 sa listom grešaka
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "nije-email",
+  "password": "123",
+  "name": "",
+  "accountType": "OWNER"
+}
+
+### Pokušaj da postaneš admin → 400
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "hacker@test.com",
+  "password": "tajna1234",
+  "name": "Hacker",
+  "accountType": "ADMIN"
+}
