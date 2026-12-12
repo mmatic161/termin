@@ -1,7 +1,10 @@
 package com.mateja.termin.auth;
 
+import com.mateja.termin.auth.dto.AuthResponse;
+import com.mateja.termin.auth.dto.LoginRequest;
 import com.mateja.termin.auth.dto.RegisterRequest;
 import com.mateja.termin.common.exception.ConflictException;
+import com.mateja.termin.common.exception.InvalidCredentialsException;
 import com.mateja.termin.user.AuthProvider;
 import com.mateja.termin.user.User;
 import com.mateja.termin.user.UserRepository;
@@ -19,6 +22,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     @Transactional
     public UserResponse register(RegisterRequest request)
@@ -38,6 +42,23 @@ public class AuthService {
 
         return UserResponse.from(userRepository.save(user));
 
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request)
+    {
+        User user=userRepository.findByEmail(normalizeEmail(request.email()))
+                .filter(u->u.getPasswordHash()!=null)
+                .filter(u->passwordEncoder.matches(request.password(),u.getPasswordHash()))
+                .orElseThrow(InvalidCredentialsException::new);
+
+        String token=jwtService.generateAccessToken(user);
+        return AuthResponse.bearer(token,jwtService.accessTokenTtlSeconds(),UserResponse.from(user));
+    }
+
+    private String normalizeEmail(String email)
+    {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
 }

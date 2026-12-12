@@ -41,3 +41,39 @@ Content-Type: application/json
   "name": "Hacker",
   "accountType": "ADMIN"
 }
+
+### Login → 200 + token (token se automatski pamti)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mateja@test.com",
+  "password": "tajna1234"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### Ko sam ja (sa tokenom) → 200
+GET http://localhost:8080/api/auth/me
+Authorization: Bearer {{token}}
+
+### Ko sam ja (bez tokena) → 401
+GET http://localhost:8080/api/auth/me
+
+### Pogrešna lozinka → 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mateja@test.com",
+  "password": "pogresna"
+}
+
+### Nepostojeći email → 401, ista poruka
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nema@test.com",
+  "password": "tajna1234"
+}
