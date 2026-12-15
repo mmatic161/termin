@@ -19,6 +19,8 @@ app:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-it-must-be-32-bytes-or-more}
     access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    cookie-secure: ${COOKIE_SECURE:false}
 management:
   endpoints:
     web:

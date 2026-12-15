@@ -5,6 +5,7 @@ import com.mateja.termin.auth.dto.LoginRequest;
 import com.mateja.termin.auth.dto.RegisterRequest;
 import com.mateja.termin.common.exception.ConflictException;
 import com.mateja.termin.common.exception.InvalidCredentialsException;
+import com.mateja.termin.common.exception.InvalidRefreshTokenException;
 import com.mateja.termin.user.AuthProvider;
 import com.mateja.termin.user.User;
 import com.mateja.termin.user.UserRepository;
@@ -23,6 +24,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public UserResponse register(RegisterRequest request)
@@ -44,18 +46,33 @@ public class AuthService {
 
     }
 
-    @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request)
-    {
-        User user=userRepository.findByEmail(normalizeEmail(request.email()))
-                .filter(u->u.getPasswordHash()!=null)
-                .filter(u->passwordEncoder.matches(request.password(),u.getPasswordHash()))
+    @Transactional
+    public AuthTokens login(LoginRequest request) {
+        User user = userRepository.findByEmail(normalizeEmail(request.email()))
+                .filter(u -> u.getPasswordHash() != null)
+                .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
 
-        String token=jwtService.generateAccessToken(user);
-        return AuthResponse.bearer(token,jwtService.accessTokenTtlSeconds(),UserResponse.from(user));
+        return tokensFor(user, refreshTokenService.issue(user));
+    }
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    public AuthTokens refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
+        return tokensFor(rotation.user(), rotation.refreshToken());
     }
 
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken != null) {
+            refreshTokenService.revoke(refreshToken);
+        }
+    }
+
+    private AuthTokens tokensFor(User user,String refreshToken) {
+        String accessToken=jwtService.generateAccessToken(user);
+        AuthResponse response=AuthResponse.bearer(accessToken,jwtService.accessTokenTtlSeconds(),UserResponse.from(user));
+        return new AuthTokens(response,refreshToken);
+    }
     private String normalizeEmail(String email)
     {
         return email.trim().toLowerCase(Locale.ROOT);

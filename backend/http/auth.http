@@ -53,6 +53,17 @@ Content-Type: application/json
 
 > {% client.global.set("token", response.body.accessToken); %}
 
+### 2. Refresh → 200, NOVI access token i NOVI cookie
+POST http://localhost:8080/api/auth/refresh
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### 4. Logout → 204, cookie obrisan
+POST http://localhost:8080/api/auth/logout
+
+### 5. Refresh posle logout-a → 401
+POST http://localhost:8080/api/auth/refresh
+
 ### Ko sam ja (sa tokenom) → 200
 GET http://localhost:8080/api/auth/me
 Authorization: Bearer {{token}}
